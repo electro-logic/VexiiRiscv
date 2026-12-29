@@ -76,6 +76,7 @@ class SocConfig(){
   var withDebugProbePc0 = false
   def withDebug = withJtagInstruction || withJtagTap || withSwd || withDebugProbePc0
   var withDma = false
+  var dmaSlots = 4
   var mBusWidth = 64
   var l2Bytes = 0
   var l2Ways = 0
@@ -123,6 +124,8 @@ class SocConfig(){
       .text("Set the L2 cache associativity in ways.")
     opt[Boolean]("debug-sysbus").action { (v, c) => debugSysBus = v }
       .text("Enable the debug module system bus; default: false.")
+    opt[Int]("dma-slots").action { (v, c) => dmaSlots = v }
+      .text("Set the bursts in flight per direction on the coherent DMA port, a power of two; default: 4.")
     opt[Unit]("with-dma").action { (v, c) => withDma = true }
       .text("Enable the coherent DMA bus.")
     opt[Unit]("with-cpu-clk").action { (v, c) => withCpuCd = true }
@@ -392,7 +395,7 @@ class Soc(c : SocConfig) extends Component {
         )
       )
 
-      val bridge = new Axi4ToTilelinkFiber(64, 4)
+      val bridge = new Axi4ToTilelinkFiber(64, c.dmaSlots)
       bridge.up load bus.pipelined(ar = StreamPipe.HALF, aw = StreamPipe.HALF, w = StreamPipe.FULL, b = StreamPipe.HALF, r = StreamPipe.FULL)
 
       // Because the DMA may generate illegal addresses, and tilelink doesn't supports that
